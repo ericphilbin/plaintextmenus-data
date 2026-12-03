@@ -132,6 +132,14 @@ def validate(root=ROOT):
         count += 1
         check_path(rel, report)
         check_menu(path, rel, report, seen)
+    # Files in menus/ that the site would silently skip
+    for path in sorted((root / MENUS).rglob('*')):
+        rel = path.relative_to(root)
+        if path.is_file() and path.suffix != '.menu' and path.name != '.gitkeep' \
+                and not any(p.startswith('.') for p in rel.parts[1:-1]):
+            stem = re.sub(r'\.txt$', '', rel.name)
+            hint = f'rename it to {stem}.menu' if not stem.endswith('.menu') else f'rename it to {stem}'
+            report.add('error', rel, f'only .menu files belong in {MENUS}/; {hint}'.rstrip('; '))
     return count, report
 
 
