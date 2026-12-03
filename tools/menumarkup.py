@@ -69,10 +69,9 @@ def parse(text):
     doc = {'menumarkup': None, 'meta': {}, 'notes': [], 'menus': []}
     scope = doc                     # where directives / notes / description attach
     menu = section = item = None
+    sizes = None                    # size labels for the items that follow (spec §5.2)
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith('//'):
-            if not line.strip():
-                item_desc_open = False
             continue
         indented = line[0] in ' \t'
         s = line.strip()
@@ -108,6 +107,10 @@ def parse(text):
                 doc['menumarkup'] = val
             elif scope is doc:
                 doc['meta'][key] = val
+            elif key == 'sizes' and scope is section:
+                # Positional: applies to the items after this line, until the next @sizes
+                # or the end of the section. Recorded on each item, not on the section.
+                sizes = [v.strip() for v in val.split('|')]
             else:
                 if key == 'sizes':
                     val = [v.strip() for v in val.split('|')]
@@ -124,6 +127,7 @@ def parse(text):
                     menu = {'title': None, 'sections': []}; doc['menus'].append(menu)
                 node['level'] = level; node['items'] = []
                 menu['sections'].append(node); section = node
+                sizes = menu.get('attrs', {}).get('sizes')   # a menu-level @sizes covers every section
             scope, item = node, None
         elif s.startswith('> '):
             scope.setdefault('notes', []).append(unescape(s[2:]))
@@ -131,6 +135,8 @@ def parse(text):
             if section is None:
                 raise ParseError(f'line {n}: item outside a section')
             item = parse_entry(s[2:], n)
+            if sizes:
+                item['sizes'] = list(sizes)
             section['items'].append(item)
         else:
             if scope is doc:
