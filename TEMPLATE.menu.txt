@@ -1,0 +1,36 @@
+@menumarkup: 0.1
+@name: Restaurant Name
+@cuisine: Cuisine, Another cuisine
+@address: 123 Main St, City, ST 12345
+@phone: +1 555-555-0100
+@website: https://example.com
+@currency: USD
+@updated: 2026-12-03
+@source: photo
+
+// Copy this file to menus/<country>/<state>/<city>/<restaurant-name>.menu
+// Example:          menus/us/ca/folsom/luigis-trattoria.menu
+// Delete any line above that you don't know. @name and @updated are required.
+// Lines starting with // are notes for editors and never appear on the site.
+
+> Notes everyone should see go here, e.g. Cash only.
+
+# Lunch
+@hours: Mon-Fri 11:00-15:00
+
+## Section Name
+A sentence describing the section, if the menu has one.
+
+- Dish Name ... 12.50 [v]
+  Description, exactly as the menu says it.
+- Dish With Extras ... 14
+  + Add-on ... 2
+- Dish With Choices ... 15
+  Choose a side:
+  * Fries
+  * Salad ... +1
+
+## Drinks
+@sizes: Small | Large
+
+- Lemonade ... 3 | 4.50

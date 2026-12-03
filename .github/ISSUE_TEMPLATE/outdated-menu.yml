@@ -1,0 +1,31 @@
+name: Report an outdated or wrong menu
+description: Prices changed, a dish is gone, or the restaurant has closed.
+title: "Update: "
+labels: [outdated]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Menu page or file
+      placeholder: menus/us/ca/folsom/luigis-trattoria.menu
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's wrong
+      options:
+        - Prices changed
+        - Dishes added or removed
+        - Hours or contact details changed
+        - Restaurant closed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What should it say instead, and when did you see it?
+    validations:
+      required: true

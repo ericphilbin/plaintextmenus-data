@@ -1,0 +1,27 @@
+name: Request a menu
+description: Ask for a restaurant to be added. Anyone can pick it up and transcribe it.
+title: "Add: "
+labels: [menu-request]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Restaurant name
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: City, state, country
+      placeholder: Folsom, CA, US
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Where to find the menu
+      description: Restaurant website, a menu link, or "in-store only".
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

@@ -1,0 +1,84 @@
+"""Run with:  python3 -m unittest discover tests"""
+import contextlib
+import io
+import pathlib
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import validate  # noqa: E402
+
+GOOD = ('@menumarkup: 0.1\n@name: Test Diner\n@address: 1 Main St\n@updated: 2026-12-01\n@source: photo\n\n'
+        '## Mains\n- Burger ... 12\n')
+
+
+def run(files):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        for rel, text in files.items():
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding='utf-8', newline='')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            count, report = validate.validate(root)
+        return count, report, out.getvalue()
+
+
+class ValidateTests(unittest.TestCase):
+    def test_good_menu_passes(self):
+        count, r, _ = run({'menus/us/ca/folsom/test-diner.menu': GOOD})
+        self.assertEqual((count, r.errors, r.warnings), (1, 0, 0))
+
+    def test_template_is_valid_once_copied(self):
+        template = (ROOT / 'TEMPLATE.menu.txt').read_text(encoding='utf-8')
+        _, r, out = run({'menus/us/ca/folsom/restaurant-name.menu': template})
+        self.assertEqual(r.errors, 0, out)
+
+    def test_bad_paths(self):
+        cases = ['menus/usa/ca/folsom/x.menu', 'menus/us/ca/Folsom/x.menu', 'menus/us/ca/folsom/My Place.menu',
+                 'menus/us/folsom/x.menu', 'elsewhere/us/ca/folsom/x.menu']
+        for rel in cases:
+            _, r, _ = run({rel: GOOD})
+            self.assertGreater(r.errors, 0, rel)
+
+    def test_parse_error_reports_line(self):
+        _, r, out = run({'menus/us/ca/folsom/x.menu': GOOD + '- Burger ... twelve\n'})
+        self.assertEqual(r.errors, 1)
+        self.assertIn('x.menu:9', out)
+
+    def test_required_fields(self):
+        _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('@updated: 2026-12-01\n', '')})
+        self.assertEqual(r.errors, 1)
+        _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('2026-12-01', '2026-13-45')})
+        self.assertEqual(r.errors, 1)
+        _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('2026-12-01', '2099-01-01')})
+        self.assertEqual(r.errors, 1)
+
+    def test_empty_menu_is_an_error(self):
+        _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('- Burger ... 12\n', '')})
+        self.assertEqual(r.errors, 1)
+
+    def test_warnings_do_not_fail(self):
+        text = GOOD.replace('@source: photo\n', '').replace('\n', '\r\n')
+        _, r, _ = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 2))
+
+    def test_duplicate_name_in_same_city(self):
+        _, r, out = run({'menus/us/ca/folsom/a.menu': GOOD, 'menus/us/ca/folsom/b.menu': GOOD})
+        self.assertEqual(r.warnings, 1)
+        self.assertIn('duplicate', out)
+
+    def test_github_annotations(self):
+        import os
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        try:
+            _, _, out = run({'menus/us/ca/folsom/x.menu': GOOD + '- Burger ... twelve\n'})
+        finally:
+            del os.environ['GITHUB_ACTIONS']
+        self.assertIn('::error file=menus/us/ca/folsom/x.menu,line=9::', out)
+
+
+if __name__ == '__main__':
+    unittest.main()

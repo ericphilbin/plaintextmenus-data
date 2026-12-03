@@ -1,0 +1,40 @@
+# Check every menu on each pull request and push.
+# After a push to main, ask the website to rebuild (optional; see README "Connecting the website").
+name: Validate menus
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the validator
+        run: python -m unittest discover tests
+      - name: Validate menus
+        run: python tools/validate.py
+
+  rebuild-site:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SITE_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger website build
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "SITE_DISPATCH_TOKEN secret not set; the site will pick up changes on its next scheduled build."
+            exit 0
+          fi
+          gh workflow run deploy.yml --repo "${{ vars.SITE_REPO }}" --ref main

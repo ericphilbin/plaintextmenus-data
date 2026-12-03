@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""MenuMarkup 0.1 reference parser. Usage: python3 menumarkup.py file.menu  -> JSON on stdout.
+
+Copyright (c) 2026 The PlainTextMenus Authors. MIT License (see LICENSE).
+"""
+import json, re, sys
+
+DIRECTIVE = re.compile(r'^@([a-z][a-z0-9-]*):\s*(.*)$')
+HEADING = re.compile(r'^(#{1,3})\s+(.+)$')
+LEADER = re.compile(r'\s\.{3,}\s+(?!.*\s\.{3,}\s)')   # last " ... " on the line
+TAGS = re.compile(r'(?<!\\)\[([^\]]*)\]')
+PRICE_TOKEN = re.compile(r'^(?:MP|[+]?[$€£¥]?\d+(?:\.\d{1,2})?(?:-\d+(?:\.\d{1,2})?)?\+?)$')
+
+
+class ParseError(Exception):
+    pass
+
+
+def unescape(text):
+    """Spec §10: a backslash makes the next character literal."""
+    return re.sub(r'\\(.)', r'\1', text)
+
+
+def parse_tags(text):
+    tags = []
+    for group in TAGS.findall(text):
+        tags += [t.strip().lower() for t in re.split(r'[,\s]+', group) if t.strip()]
+    return TAGS.sub('', text).strip(), tags
+
+
+def parse_price(raw, lineno):
+    cols = [c.strip() for c in raw.split('|')]
+    for c in cols:
+        if not PRICE_TOKEN.match(c):
+            raise ParseError(f'line {lineno}: bad price "{c}"')
+    return cols if len(cols) > 1 else cols[0]
+
+
+def parse_entry(body, lineno):
+    """'Name ... price [tags]' -> dict with name, price?, tags."""
+    body, tags = parse_tags(body)
+    m = LEADER.search(body)
+    entry = {}
+    if m:
+        entry['name'] = body[:m.start()].strip()
+        entry['price'] = parse_price(body[m.end():].strip(), lineno)
+    else:
+        entry['name'] = body.strip()
+    entry['name'] = unescape(entry['name'])
+    if tags:
+        entry['tags'] = tags
+    return entry
+
+
+def parse(text):
+    doc = {'menumarkup': None, 'meta': {}, 'notes': [], 'menus': []}
+    scope = doc                     # where directives / notes / description attach
+    menu = section = item = None
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith('//'):
+            if not line.strip():
+                item_desc_open = False
+            continue
+        indented = line[0] in ' \t'
+        s = line.strip()
+
+        if indented:
+            if item is None:
+                raise ParseError(f'line {n}: indented line outside an item')
+            if s.startswith('+ '):
+                item.setdefault('addons', []).append(parse_entry(s[2:], n))
+            elif s.startswith('* '):
+                groups = item.setdefault('options', [])
+                if not groups or groups[-1].get('_closed'):
+                    label = None
+                    desc = item.get('description', [])
+                    if desc and desc[-1].endswith(':'):
+                        label = desc.pop()[:-1]
+                    groups.append({'label': label, 'choices': []})
+                groups[-1]['choices'].append(parse_entry(s[2:], n))
+            else:
+                if item.get('options'):
+                    item['options'][-1]['_closed'] = True
+                item.setdefault('description', []).append(unescape(s))
+            continue
+
+        if item is not None and item.get('options'):
+            item['options'][-1]['_closed'] = True
+
+        if m := DIRECTIVE.match(s):
+            key, val = m.groups()
+            if scope is doc and key == 'menumarkup':
+                doc['menumarkup'] = val
+            elif scope is doc:
+                doc['meta'][key] = val
+            else:
+                if key == 'sizes':
+                    val = [v.strip() for v in val.split('|')]
+                elif key == 'price':
+                    val = parse_price(val, n)
+                scope.setdefault('attrs', {})[key] = val
+        elif m := HEADING.match(s):
+            level, title = len(m.group(1)), m.group(2).strip()
+            node = {'title': title}
+            if level == 1:
+                menu = node; node['sections'] = []; doc['menus'].append(node); section = None
+            else:
+                if menu is None:
+                    menu = {'title': None, 'sections': []}; doc['menus'].append(menu)
+                node['level'] = level; node['items'] = []
+                menu['sections'].append(node); section = node
+            scope, item = node, None
+        elif s.startswith('> '):
+            scope.setdefault('notes', []).append(unescape(s[2:]))
+        elif s.startswith('- '):
+            if section is None:
+                raise ParseError(f'line {n}: item outside a section')
+            item = parse_entry(s[2:], n)
+            section['items'].append(item)
+        else:
+            if scope is doc:
+                raise ParseError(f'line {n}: text before first heading')
+            scope.setdefault('description', []).append(unescape(s))
+            item = None
+
+    def clean(o):
+        if isinstance(o, dict):
+            o.pop('_closed', None)
+            if 'description' in o:
+                o['description'] = ' '.join(o['description'])
+                if not o['description']:
+                    del o['description']
+            for v in o.values():
+                clean(v)
+        elif isinstance(o, list):
+            for v in o:
+                clean(v)
+    clean(doc)
+    if not doc['menumarkup']:
+        raise ParseError('missing @menumarkup version directive')
+    return doc
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(parse(open(sys.argv[1], encoding='utf-8').read()), indent=2, ensure_ascii=False))
+    except ParseError as e:
+        sys.exit(f'error: {e}')
