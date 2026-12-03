@@ -70,6 +70,14 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(r.warnings, 1)
         self.assertIn('duplicate', out)
 
+    def test_non_menu_files_rejected(self):
+        for rel in ('menus/us/ca/the-folsom-cafe', 'menus/us/ca/folsom/cafe.menu.txt', 'menus/us/ca/folsom/notes.md'):
+            _, r, out = run({rel: GOOD})
+            self.assertEqual(r.errors, 1, rel)
+            self.assertIn('only .menu files', out)
+        _, r, _ = run({'menus/.gitkeep': '', 'menus/us/ca/folsom/x.menu': GOOD})
+        self.assertEqual(r.errors, 0)
+
     def test_github_annotations(self):
         import os
         os.environ['GITHUB_ACTIONS'] = 'true'
