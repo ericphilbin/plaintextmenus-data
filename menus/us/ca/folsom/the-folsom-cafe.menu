@@ -43,11 +43,11 @@
 # Coffee
 
 ## Traditional
-@sizes: 12 oz | 16 oz
 
 - Espresso ... 3.95
 - Cortado ... 4.45
 - Cappuccino ... 4.95
+@sizes: 12 oz | 16 oz
 - Drip Coffee ... 3.95 | 4.45
 - Cold Brew ... 7.45 | 7.95
 - Americano ... 3.95 | 4.45
@@ -55,10 +55,10 @@
 - Mocha ... 5.95 | 6.45
 
 ## Specialty
-@sizes: 12 oz | 16 oz
 
 - Coffee Flight ... 14.95
   A sampling of our four specialty lattes
+@sizes: 12 oz | 16 oz
 - Gold Rush Gold ... 6.45 | 6.95
   Caramel, butter pecan latte
 - Railroad Rocker ... 6.45 | 6.95
