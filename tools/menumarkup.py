@@ -7,7 +7,12 @@ import json, re, sys
 
 DIRECTIVE = re.compile(r'^@([a-z][a-z0-9-]*):\s*(.*)$')
 HEADING = re.compile(r'^(#{1,3})\s+(.+)$')
-LEADER = re.compile(r'\s\.{3,}\s+(?!.*\s\.{3,}\s)')   # last " ... " on the line
+# Price leader: 3+ dots, or the single ellipsis character, with spaces around it (spec §6).
+# The negative lookahead picks the LAST leader on the line.
+_LEAD = r'(?:\.{3,}|\u2026+)'
+LEADER = re.compile(rf'\s{_LEAD}\s+(?!.*\s{_LEAD}\s)')
+# Item marker: hyphen, en dash or em dash, then a space (spec §6). Hyphen is canonical.
+ITEM = re.compile(r'^[-\u2013\u2014] ')
 TAGS = re.compile(r'(?<!\\)\[([^\]]*)\]')
 PRICE_TOKEN = re.compile(r'^(?:MP|[+]?[$€£¥]?\d+(?:\.\d{1,2})?(?:-\d+(?:\.\d{1,2})?)?\+?)$')
 
@@ -122,7 +127,7 @@ def parse(text):
             scope, item = node, None
         elif s.startswith('> '):
             scope.setdefault('notes', []).append(unescape(s[2:]))
-        elif s.startswith('- '):
+        elif ITEM.match(s):
             if section is None:
                 raise ParseError(f'line {n}: item outside a section')
             item = parse_entry(s[2:], n)
