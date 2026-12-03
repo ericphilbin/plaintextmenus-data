@@ -64,6 +64,19 @@ def check_path(rel, report):
                                      f'e.g. "{re.sub(r"[^a-z0-9]+", "-", seg.lower()).strip("-")}"')
 
 
+DASHES = {'\u2013': 'an en dash (–)', '\u2014': 'an em dash (—)'}
+ENTRY = re.compile(r'^(?:[-\u2013\u2014] |\s+[+*] )')   # item, add-on or choice line
+
+
+def check_style(source, rel, report):
+    """Accepted by the spec, but not the canonical spelling: warn so files stay tidy."""
+    for n, line in enumerate(source.splitlines(), 1):
+        if line[:1] in DASHES and line[1:2] == ' ':
+            report.add('warning', rel, f'item starts with {DASHES[line[0]]}; use a hyphen (-)', n)
+        if ENTRY.match(line) and re.search(r'\s\u2026+\s', line):
+            report.add('warning', rel, 'use three dots (...) instead of the … character', n)
+
+
 def check_menu(path, rel, report, seen):
     raw = path.read_bytes()
     try:
@@ -79,6 +92,7 @@ def check_menu(path, rel, report, seen):
     if source and not source.endswith('\n'):
         report.add('warning', rel, 'file should end with a newline')
 
+    check_style(source, rel, report)
     try:
         doc = menumarkup.parse(source)
     except menumarkup.ParseError as e:

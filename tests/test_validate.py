@@ -86,6 +86,19 @@ class ValidateTests(unittest.TestCase):
         _, r, _ = run({'menus/.gitkeep': '', 'menus/us/ca/folsom/x.menu': GOOD})
         self.assertEqual(r.errors, 0)
 
+    def test_dashes_and_ellipsis_warn_but_pass(self):
+        text = GOOD.replace('- Burger ... 12', '\u2013 Burger \u2026 12\n\u2014 Fries ... 4\n  + Cheese \u2026 1')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 4), out)
+        self.assertIn('x.menu:9: item starts with an en dash', out)
+        self.assertIn('x.menu:10: item starts with an em dash', out)
+        self.assertIn('x.menu:11: use three dots', out)
+
+    def test_dashes_in_descriptions_are_fine(self):
+        text = GOOD.replace('- Burger ... 12', '- Burger ... 12\n  \u2013 house favorite \u2026 really')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 0), out)
+
     def test_github_annotations(self):
         import os
         os.environ['GITHUB_ACTIONS'] = 'true'
