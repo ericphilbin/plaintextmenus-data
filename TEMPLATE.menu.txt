@@ -1,5 +1,6 @@
 @menumarkup: 0.1
 @name: Restaurant Name
+@hours: Mon-Fri 08:00-21:00; Sat,Sun 09:00-22:00
 @cuisine: Cuisine, Another cuisine
 @address: 123 Main St, City, ST 12345
 @phone: +1 555-555-0100
@@ -10,7 +11,8 @@
 
 // Copy this file to menus/<country>/<state>/<city>/<restaurant-name>.menu
 // Example:          menus/us/ca/folsom/luigis-trattoria.menu
-// Delete any line above that you don't know. @name and @updated are required.
+// Delete any line above that you don't know. @name, @hours and @updated are required.
+// @hours: days then 24-hour times, e.g. Daily 07:00-15:00. Use "varies" for food trucks.
 // Lines starting with // are notes for editors and never appear on the site.
 
 > Notes everyone should see go here, e.g. Cash only.

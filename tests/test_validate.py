@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import validate  # noqa: E402
 
-GOOD = ('@menumarkup: 0.1\n@name: Test Diner\n@address: 1 Main St\n@updated: 2026-12-01\n@source: photo\n\n'
+GOOD = ('@menumarkup: 0.1\n@name: Test Diner\n@hours: Daily 08:00-16:00\n@address: 1 Main St\n@updated: 2026-12-01\n@source: photo\n\n'
         '## Mains\n- Burger ... 12\n')
 
 
@@ -46,7 +46,7 @@ class ValidateTests(unittest.TestCase):
     def test_parse_error_reports_line(self):
         _, r, out = run({'menus/us/ca/folsom/x.menu': GOOD + '- Burger ... twelve\n'})
         self.assertEqual(r.errors, 1)
-        self.assertIn('x.menu:9', out)
+        self.assertIn('x.menu:10', out)
 
     def test_required_fields(self):
         _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('@updated: 2026-12-01\n', '')})
@@ -55,6 +55,14 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(r.errors, 1)
         _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('2026-12-01', '2099-01-01')})
         self.assertEqual(r.errors, 1)
+
+    def test_hours_required_and_checked(self):
+        _, r, out = run({'menus/us/ca/folsom/x.menu': GOOD.replace('@hours: Daily 08:00-16:00\n', '')})
+        self.assertEqual(r.errors, 1)
+        self.assertIn('@hours', out)
+        _, r, out = run({'menus/us/ca/folsom/x.menu': GOOD.replace('Daily 08:00-16:00', '8am-4pm')})
+        self.assertEqual(r.errors, 1)
+        self.assertIn('x.menu:3', out)
 
     def test_empty_menu_is_an_error(self):
         _, r, _ = run({'menus/us/ca/folsom/x.menu': GOOD.replace('- Burger ... 12\n', '')})
@@ -85,7 +93,7 @@ class ValidateTests(unittest.TestCase):
             _, _, out = run({'menus/us/ca/folsom/x.menu': GOOD + '- Burger ... twelve\n'})
         finally:
             del os.environ['GITHUB_ACTIONS']
-        self.assertIn('::error file=menus/us/ca/folsom/x.menu,line=9::', out)
+        self.assertIn('::error file=menus/us/ca/folsom/x.menu,line=10::', out)
 
 
 if __name__ == '__main__':
