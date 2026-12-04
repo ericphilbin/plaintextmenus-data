@@ -1,6 +1,6 @@
 @menumarkup: 0.1
 @name: Restaurant Name
-@hours: Mon-Fri 08:00-21:00; Sat,Sun 09:00-22:00
+@hours: Mo-Fr 08:00-21:00; Sa,Su 09:00-22:00
 @cuisine: Cuisine, Another cuisine
 @address: 123 Main St, City, ST 12345
 @phone: +1 555-555-0100
@@ -18,7 +18,7 @@
 > Notes everyone should see go here, e.g. Cash only.
 
 # Lunch
-@hours: Mon-Fri 11:00-15:00
+@hours: Mo-Fr 11:00-15:00
 
 ## Section Name
 A sentence describing the section, if the menu has one.

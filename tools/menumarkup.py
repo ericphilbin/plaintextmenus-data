@@ -18,7 +18,7 @@ TAGS = re.compile(r'(?<!\\)\[([^\]]*)\]')
 PRICE_TOKEN = re.compile(r'^(?:MP|[+]?[$€£¥]?\d+(?:\.\d{1,2})?(?:[-–—]\d+(?:\.\d{1,2})?)?\+?)$')
 
 # @hours grammar (spec §5.3)
-_DAY = r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)'
+_DAY = r'(?:Mo|Tu|We|Th|Fr|Sa|Su)'   # two-letter days, as in OpenStreetMap opening_hours
 _DAYS = rf'(?:Daily|{_DAY}(?:-{_DAY})?(?:,\s*{_DAY}(?:-{_DAY})?)*)'
 _TIME = r'(?:[01]\d|2[0-4]):[0-5]\d'
 _RANGES = rf'{_TIME}-{_TIME}(?:,\s*{_TIME}-{_TIME})*'
@@ -116,7 +116,10 @@ def parse(text):
         if m := DIRECTIVE.match(s):
             key, val = m.groups()
             if key == 'hours' and not HOURS.match(val):
-                raise ParseError(f'line {n}: bad @hours "{val}" (e.g. "Mon-Fri 11:00-15:00; Sat,Sun 09:00-14:00")')
+                hint = ('days are two letters: Mo Tu We Th Fr Sa Su'
+                        if re.search(r'\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b', val, re.I)
+                        else 'e.g. "Mo-Fr 11:00-15:00; Sa,Su 09:00-14:00"')
+                raise ParseError(f'line {n}: bad @hours "{val}" ({hint})')
             if scope is doc and key == 'menumarkup':
                 doc['menumarkup'] = val
             elif scope is doc:
