@@ -1,0 +1,12 @@
+@menumarkup: 0.1
+@name: Boring Rose Brewing Co.
+@address: 4363 Town Center Blvd. Unit 110, El Dorado Hills, CA  95762
+@phone: +1 916-933-2410
+@website: https://www.boringrose.com
+@hours: Tu-Sa 11:30-21:00; Su 11:30-20:00
+@cuisine: Brewpub
+@currency: USD
+@updated: 2026-12-01
+@source: in-store menu
+
+# menu
