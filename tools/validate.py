@@ -76,6 +76,10 @@ def check_style(source, rel, report):
     """Things the spec accepts but that are probably mistakes or non-canonical: warn, don't block."""
     after_item = None   # name of the item whose lines we are in, if any
     for n, line in enumerate(source.splitlines(), 1):
+        if menumarkup.LOOKALIKE_SPACES.search(line):
+            report.add('warning', rel, 'contains a non-breaking space (often copied from a website); '
+                                       'replace it with a regular space', n)
+            line = menumarkup.LOOKALIKE_SPACES.sub(' ', line)
         if line[:1] in DASHES and line[1:2] == ' ':
             report.add('warning', rel, f'item starts with {DASHES[line[0]]}; use a hyphen (-)', n)
         if ENTRY.match(line) and re.search(r'\s\u2026+\s', line):

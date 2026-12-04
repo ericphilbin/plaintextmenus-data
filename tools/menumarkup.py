@@ -67,7 +67,13 @@ def parse_entry(body, lineno):
     return entry
 
 
+# Spaces that look like spaces but aren't (spec §3): no-break, figure and narrow no-break.
+# Text copied from websites often contains them, so they count as ordinary spaces.
+LOOKALIKE_SPACES = re.compile('[\u00a0\u2007\u202f]')
+
+
 def parse(text):
+    text = LOOKALIKE_SPACES.sub(' ', text)
     doc = {'menumarkup': None, 'meta': {}, 'notes': [], 'menus': []}
     scope = doc                     # where directives / notes / description attach
     menu = section = item = None

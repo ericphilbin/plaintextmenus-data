@@ -127,6 +127,12 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual((r.errors, r.warnings), (0, 1), out)
         self.assertIn('x.menu:9: use a hyphen (-) in price ranges', out)
 
+    def test_non_breaking_space_warns_but_parses(self):
+        text = GOOD.replace('- Burger ... 12\n', '- Burger ... 12\n-\u00a0Fries ... 4\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 1), out)
+        self.assertIn('x.menu:10: contains a non-breaking space', out)
+
     def test_github_annotations(self):
         import os
         os.environ['GITHUB_ACTIONS'] = 'true'
