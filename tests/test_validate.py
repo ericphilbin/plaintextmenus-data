@@ -99,6 +99,34 @@ class ValidateTests(unittest.TestCase):
         _, r, out = run({'menus/us/ca/folsom/x.menu': text})
         self.assertEqual((r.errors, r.warnings), (0, 0), out)
 
+    def test_indented_section_description_is_fine(self):
+        text = GOOD.replace('## Mains\n', '## Mains\n  Served with fries.\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 0), out)
+
+    def test_unindented_text_after_item_warns(self):
+        text = GOOD.replace('- Burger ... 12\n', '- Burger ... 12\nBeef, cheddar, pickles.\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 1), out)
+        self.assertIn('x.menu:10: this line is not indented, so it describes the section instead of "Burger"', out)
+        # after a blank line it's a deliberate section note: no warning
+        text = GOOD.replace('- Burger ... 12\n', '- Burger ... 12\n\nAll burgers come with fries.\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual(r.warnings, 0, out)
+
+    def test_price_without_leader_warns(self):
+        text = GOOD.replace('- Burger ... 12\n', '- Burger ... 12\n  + add chicken 3.95\n- Fries 4 | 6 [v]\n- Combo #2 ... 9\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 2), out)
+        self.assertIn('x.menu:10: this looks like a price', out)
+        self.assertIn('x.menu:11: this looks like a price', out)
+
+    def test_dash_in_price_range_warns(self):
+        text = GOOD.replace('- Burger ... 12\n', '- Burger ... 12\u201314\n- Pie \u2013 Apple ... 6\n')
+        _, r, out = run({'menus/us/ca/folsom/x.menu': text})
+        self.assertEqual((r.errors, r.warnings), (0, 1), out)
+        self.assertIn('x.menu:9: use a hyphen (-) in price ranges', out)
+
     def test_github_annotations(self):
         import os
         os.environ['GITHUB_ACTIONS'] = 'true'

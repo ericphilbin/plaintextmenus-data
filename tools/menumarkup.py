@@ -14,7 +14,8 @@ LEADER = re.compile(rf'\s{_LEAD}\s+(?!.*\s{_LEAD}\s)')
 # Item marker: hyphen, en dash or em dash, then a space (spec §6). Hyphen is canonical.
 ITEM = re.compile(r'^[-\u2013\u2014] ')
 TAGS = re.compile(r'(?<!\\)\[([^\]]*)\]')
-PRICE_TOKEN = re.compile(r'^(?:MP|[+]?[$€£¥]?\d+(?:\.\d{1,2})?(?:-\d+(?:\.\d{1,2})?)?\+?)$')
+# A range may use a hyphen, en dash or em dash (spec §7); parsers normalize it to a hyphen.
+PRICE_TOKEN = re.compile(r'^(?:MP|[+]?[$€£¥]?\d+(?:\.\d{1,2})?(?:[-–—]\d+(?:\.\d{1,2})?)?\+?)$')
 
 # @hours grammar (spec §5.3)
 _DAY = r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)'
@@ -46,6 +47,7 @@ def parse_price(raw, lineno):
     for c in cols:
         if not PRICE_TOKEN.match(c):
             raise ParseError(f'line {lineno}: bad price "{c}"')
+    cols = [re.sub('[\u2013\u2014]', '-', c) for c in cols]
     return cols if len(cols) > 1 else cols[0]
 
 
@@ -78,7 +80,13 @@ def parse(text):
 
         if indented:
             if item is None:
-                raise ParseError(f'line {n}: indented line outside an item')
+                # No item above: an indented line describes the section or menu it sits under (spec §3).
+                if scope is doc:
+                    raise ParseError(f'line {n}: indented line before the first heading')
+                if s.startswith(('+ ', '* ')):
+                    raise ParseError(f'line {n}: add-on or option with no item above it')
+                scope.setdefault('description', []).append(unescape(s))
+                continue
             if s.startswith('+ '):
                 item.setdefault('addons', []).append(parse_entry(s[2:], n))
             elif s.startswith('* '):

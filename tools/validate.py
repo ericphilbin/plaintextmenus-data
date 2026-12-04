@@ -68,13 +68,38 @@ DASHES = {'\u2013': 'an en dash (–)', '\u2014': 'an em dash (—)'}
 ENTRY = re.compile(r'^(?:[-\u2013\u2014] |\s+[+*] )')   # item, add-on or choice line
 
 
+PRICE_AT_END = re.compile(r'\s[$\u20ac\u00a3]?\d+(?:\.\d{1,2})?\+?(?:\s*\|\s*[$\u20ac\u00a3]?\d+(?:\.\d{1,2})?)*\s*(?:\[[^\]]*\]\s*)*$')
+OTHER_LINE = re.compile(r'^(?:@[a-z]|#|> |//)')
+
+
 def check_style(source, rel, report):
-    """Accepted by the spec, but not the canonical spelling: warn so files stay tidy."""
+    """Things the spec accepts but that are probably mistakes or non-canonical: warn, don't block."""
+    after_item = None   # name of the item whose lines we are in, if any
     for n, line in enumerate(source.splitlines(), 1):
         if line[:1] in DASHES and line[1:2] == ' ':
             report.add('warning', rel, f'item starts with {DASHES[line[0]]}; use a hyphen (-)', n)
         if ENTRY.match(line) and re.search(r'\s\u2026+\s', line):
             report.add('warning', rel, 'use three dots (...) instead of the … character', n)
+        if ENTRY.match(line) and re.search(r'\d[\u2013\u2014]\d', ''.join(menumarkup.LEADER.split(line)[1:])):
+            report.add('warning', rel, 'use a hyphen (-) in price ranges, e.g. 4.95-7.95', n)
+        if ENTRY.match(line) and not menumarkup.LEADER.search(line) and PRICE_AT_END.search(line):
+            report.add('warning', rel, 'this looks like a price, but there is no " ... " before it, '
+                                       'so it will be read as part of the name', n)
+
+        # Unindented text straight after an item describes the section, not the item.
+        if not line.strip():
+            after_item = None
+        elif menumarkup.ITEM.match(line):
+            after_item = menumarkup.LEADER.split(line[2:])[0].strip()
+        elif line[:1] in ' \t' or line.startswith('//'):
+            pass
+        elif OTHER_LINE.match(line):
+            after_item = None
+        else:
+            if after_item:
+                report.add('warning', rel, f'this line is not indented, so it describes the section instead of '
+                                           f'"{after_item}"; indent it to describe the item', n)
+            after_item = None
 
 
 def check_menu(path, rel, report, seen):
